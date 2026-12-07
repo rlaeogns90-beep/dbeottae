@@ -14,11 +14,12 @@ import { useStore } from "@/lib/store";
 export default function LeadDetail() {
   const { id } = useParams<{ id: string }>();
   const adv = useAdvertiser()!;
-  const { state, updateAssignment, addMemo, reportDefect } = useStore();
+  const { state, updateAssignment, addMemo, reportDefect, attachDefectFile } = useStore();
   const a = state.assignments.find((x) => x.id === id && x.advertiserId === adv.id);
   const [memo, setMemo] = useState("");
   const [open, setOpen] = useState(false);
-  const [fileName, setFileName] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [sending, setSending] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const defect = useDefectState(a);
@@ -142,13 +143,21 @@ export default function LeadDetail() {
             <Button variant="secondary" className="flex-1" onClick={() => setOpen(false)}>취소</Button>
             <Button
               className="flex-1"
-              onClick={() => {
-                const err = reportDefect(a.id, "결번", fileName);
+              disabled={sending}
+              onClick={async () => {
+                // 녹음이 있으면 먼저 올려서, 파일이 안 맞으면 신청 전에 알린다.
+                if (file) {
+                  setSending(true);
+                  const upErr = await attachDefectFile(a.id, file);
+                  setSending(false);
+                  if (upErr) return setError(upErr);
+                }
+                const err = reportDefect(a.id, "결번", file?.name);
                 if (err) return setError(err);
                 setOpen(false);
               }}
             >
-              신청하기
+              {sending ? "올리는 중…" : "신청하기"}
             </Button>
           </>
         }
@@ -158,11 +167,11 @@ export default function LeadDetail() {
             <span className="text-sub">사유</span>
             <span className="font-semibold">결번</span>
           </div>
-          <Field label="통화 녹음 파일 (선택)" hint="결번은 녹음 없이도 신청할 수 있습니다. 있으면 첨부하면 검토가 빨라집니다.">
+          <Field label="통화 녹음 파일 (선택)" hint="결번은 녹음 없이도 신청할 수 있습니다. 있으면 첨부하면 검토가 빨라집니다 (4MB까지).">
             <input
               type="file"
               accept="audio/*"
-              onChange={(e) => setFileName(e.target.files?.[0]?.name ?? "")}
+              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
               className="block w-full text-sm text-sub file:mr-3 file:h-10 file:rounded-lg file:border file:border-line file:bg-white file:px-4 file:text-sm file:font-semibold file:text-ink"
             />
           </Field>

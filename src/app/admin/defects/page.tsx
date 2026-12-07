@@ -10,6 +10,21 @@ export default function AdminDefectsPage() {
   const { state, handleDefect } = useStore();
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  const [fileMsg, setFileMsg] = useState<{ id: string; text: string } | null>(null);
+  // 녹음 파일을 받아 바로 저장한다. 없으면 이유를 그 줄에 보여준다.
+  const download = async (defectId: string, assignmentId: string, name: string) => {
+    setFileMsg(null);
+    try {
+      const res = await fetch(`/api/defect-file?assignment=${encodeURIComponent(assignmentId)}`);
+      if (!res.ok) return setFileMsg({ id: defectId, text: ((await res.json().catch(() => ({}))) as { error?: string }).error ?? "녹음 파일을 받지 못했습니다." });
+      const url = URL.createObjectURL(await res.blob());
+      const link = Object.assign(document.createElement("a"), { href: url, download: name });
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch {
+      setFileMsg({ id: defectId, text: "인터넷 연결을 확인해 주세요." });
+    }
+  };
   const pending = state.defects.filter((d) => d.status === "pending");
   const done = state.defects.filter((d) => d.status !== "pending");
 
@@ -49,8 +64,9 @@ export default function AdminDefectsPage() {
                 <div className="mt-4 flex items-center gap-3 rounded-lg bg-page px-4 py-3">
                   <FileAudio size={20} className="text-sub" />
                   <span className="flex-1 truncate text-sm">{d.fileName ?? "통화 녹음 없음 · 번호 상태로 결번 여부 확인"}</span>
-                  {d.fileName && <Button variant="secondary" size="sm">녹음 듣기</Button>}
+                  {d.fileName && <Button variant="secondary" size="sm" onClick={() => download(d.id, d.assignmentId, d.fileName!)}>녹음 다운로드</Button>}
                 </div>
+                {fileMsg?.id === d.id && <p className="mt-2 text-[13px] text-bad">{fileMsg.text}</p>}
               </Card>
             );
           })}

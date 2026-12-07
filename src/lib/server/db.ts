@@ -38,6 +38,11 @@ export const ensureTable = () =>
       deposit_id text primary key, name text not null, mime text not null, size int not null,
       data bytea not null, at timestamptz not null default now()
     )`;
+    // 불량(결번) 신청 통화 녹음: 배정 건(assignment_id)마다 1개. 반려 뒤 다시 신청하면 바뀐다.
+    await sql`create table if not exists defect_files (
+      assignment_id text primary key, name text not null, mime text not null, size int not null,
+      data bytea not null, at timestamptz not null default now()
+    )`;
     // 광고주 사업자등록증: 광고주마다 1개.
     await sql`create table if not exists biz_files (
       advertiser_id text primary key, name text not null, mime text not null, size int not null,

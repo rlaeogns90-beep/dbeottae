@@ -57,6 +57,8 @@ interface Store {
   /** 발행 파일(PDF·PNG·JPG) 첨부 / 삭제. 실패하면 안내 문구를 돌려준다. */
   attachReceiptFile: (depositId: string, file: File) => Promise<Result>;
   removeReceiptFile: (depositId: string) => Promise<Result>;
+  /** 불량 신청 통화 녹음을 올린다 (광고주). */
+  attachDefectFile: (assignmentId: string, file: File) => Promise<Result>;
   /** 광고주 사업자등록증을 관리자가 올리거나 바꾼다. */
   attachBizFile: (advertiserId: string, file: File) => Promise<Result>;
   handleDefect: (id: string, ok: boolean, rejectReason?: string) => void;
@@ -281,6 +283,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           const res = await fetch("/api/receipt-file", { method: "POST", body: form });
           if (!res.ok) return ((await res.json().catch(() => ({}))) as { error?: string }).error ?? "파일을 올리지 못했습니다.";
           await refresh();
+          return null;
+        } catch {
+          return OFFLINE;
+        }
+      },
+      async attachDefectFile(assignmentId, file) {
+        try {
+          const form = new FormData();
+          form.append("assignment", assignmentId);
+          form.append("file", file);
+          const res = await fetch("/api/defect-file", { method: "POST", body: form });
+          if (!res.ok) return ((await res.json().catch(() => ({}))) as { error?: string }).error ?? "녹음 파일을 올리지 못했습니다.";
           return null;
         } catch {
           return OFFLINE;
